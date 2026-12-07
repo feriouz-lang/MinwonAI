@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>민원 답변 초안 작성기 v4.13</title>
+<style>
+  :root { color-scheme: light; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  body { margin:0; background:#f4f6fa; color:#172033; }
+  main { max-width:850px; margin:32px auto; padding:0 18px 40px; }
+  .card { background:white; border:1px solid #e2e7ef; border-radius:16px; padding:22px; box-shadow:0 4px 18px #1b31500c; }
+  h1 { font-size:25px; margin:0 0 8px; }
+  h2 { font-size:17px; margin:22px 0 10px; }
+  p { line-height:1.6; }
+  .muted { color:#65728a; font-size:13px; }
+  .tag { display:inline-block; padding:5px 9px; border-radius:99px; background:#eaf4ff; color:#1359a8; font-size:12px; font-weight:700; }
+  textarea { width:100%; min-height:170px; resize:vertical; box-sizing:border-box; border:1px solid #cfd7e4; border-radius:10px; padding:12px; font:14px/1.6 "Malgun Gothic", sans-serif; }
+  button { border:0; border-radius:9px; padding:11px 16px; font-weight:700; cursor:pointer; background:#155eef; color:white; }
+  button.secondary { background:#e9eef6; color:#26364e; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:12px; }
+  #status { background:#f1f5fb; padding:12px; border-radius:9px; margin-top:14px; white-space:pre-wrap; font-size:13px; line-height:1.5; }
+  #output { min-height:150px; white-space:pre-wrap; line-height:1.7; background:#fbfcfe; border:1px solid #e2e7ef; border-radius:10px; padding:14px; }
+  .warning { background:#fff8e8; border:1px solid #f3d99b; border-radius:10px; padding:12px; font-size:13px; line-height:1.6; }
+  .small { font-size:12px; color:#65728a; }
+
+  .field {border:1px solid #dce3ed;border-radius:10px;padding:12px;margin:10px 0;}
+  .field h3 {font-size:14px;margin:0 0 8px;}
+  .field textarea {min-height:90px;}
+  .field p {white-space:pre-wrap;margin:8px 0;overflow-wrap:anywhere;}
+  #output {min-height:0;}
+  #raw {white-space:pre-wrap;overflow-wrap:anywhere;}
+  main {max-width:1080px;}
+  #library {display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;}
+  #library .field {margin:0;min-width:0;overflow-wrap:anywhere;}
+  h2 {border-left:4px solid #155eef;padding-left:10px;margin-top:30px;}
+  #status {border-left:4px solid #155eef;}
+  #output .field {background:white;}
+  select {max-width:100%;padding:8px;border:1px solid #cfd7e4;border-radius:7px;background:white;}
+  .actions {align-items:center;}
+  [hidden] {display:none !important;}
+pre {white-space:pre-wrap;overflow-wrap:anywhere} .choice input[type=checkbox]{margin-right:7px} .choice textarea{min-height:65px} input[type=search],input[type=text]{padding:8px;border:1px solid #cfd7e4;border-radius:6px;max-width:95%}main{max-width:none} .choice, .choice details, .choice pre{max-width:100%;min-width:0;box-sizing:border-box} .choice pre{width:100%;white-space:pre-wrap;line-height:1.6} #progress{white-space:pre-wrap} .choice textarea{display:block;width:100%;min-height:120px;white-space:pre-wrap;overflow-wrap:anywhere}.choice pre{font:14px/1.7 "Malgun Gothic",sans-serif;margin:8px 0}.choice details{width:100%}.indexComplete:disabled{color:#166534;background:#dcfce7;opacity:1}
+.choice pre {display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;} .choice details {display:block;} .choice {width:100%;} #progress {position:sticky;top:0;background:#f1f5fb;padding:10px;z-index:2;}
+
+:root{--navy:#163252;--blue:#245f9e;--line:#dce5ef} body{background:#edf2f7;color:#203247} main{width:100%;max-width:1600px;margin:20px auto;padding:0 24px 40px;box-sizing:border-box}.card{padding:28px;border-radius:14px;border-color:var(--line)}h1{color:var(--navy);font-size:28px;letter-spacing:-1px}h2{background:#eaf1f8;color:var(--navy);padding:13px 16px;border-radius:6px;border-left:4px solid var(--blue)}h3,h4{color:var(--navy)}button{background:var(--blue);margin:3px 4px 3px 0}button.secondary{background:#edf2f7;color:var(--navy);border:1px solid var(--line)}button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #8cb7e6;outline-offset:2px}.field{background:#fff;border-color:var(--line);padding:16px}.choice{border-left:3px solid #a6bdd6}.choice:has(input:checked){border-color:#3476b9;background:#f4f9ff}.choice label{display:block;font-weight:600;line-height:1.65}.choice details{margin:8px 0}.choice summary,summary{cursor:pointer;color:#245f9e;font-weight:600;padding:5px 0}.choice .reading-extract{white-space:pre-line;overflow-wrap:anywhere;word-break:normal;width:100%;max-width:none}.choice .raw-extract{white-space:pre-wrap}.choice textarea,#final,#issues{width:100%;max-width:none;word-break:normal;overflow-wrap:anywhere}#choices,#results,#draftPanel{min-width:0;width:100%;box-sizing:border-box}#choices .field{box-sizing:border-box}#choices .choice p{white-space:normal}#progress{border-radius:8px;border:1px solid var(--line)}@media(max-width:650px){main{padding:0 8px 20px;margin:8px auto}.card{padding:14px}h1{font-size:23px}.field{padding:10px}}
+
+/* v4.6 final presentation layout */
+.app-header{padding:4px 0 20px;border-bottom:1px solid var(--line);margin-bottom:18px}.app-header .tag{background:transparent;color:var(--blue);padding:0;letter-spacing:.5px}.app-header h1{margin:8px 0!important;font-size:30px}.subtitle{margin:0;color:#52677e;font-size:16px}.app-header .muted{margin:6px 0 0}.step-title{display:flex;align-items:center;gap:12px;border:0;background:#e7eff7;padding:12px 16px;font-size:18px;letter-spacing:-.3px}.step-number{font-size:15px;font-weight:800;color:#245f9e}.card{box-shadow:0 8px 28px #1632520d}.choice{padding:16px 18px;border-radius:10px}.choice:has(input:checked){box-shadow:0 0 0 1px #3476b9 inset}.choice textarea{font:14px/1.7 "Malgun Gothic",sans-serif;min-height:150px;box-sizing:border-box;max-width:100%;width:100%}.choice pre{max-width:100%;width:100%}#tokenPreview{font-size:13px;color:#52677e}#confirm,#generate,#search{padding:12px 20px}#issues{min-height:110px}#progress:empty{display:none} @media(max-width:650px){.app-header h1{font-size:23px}.step-title{font-size:16px}.choice{padding:10px}}
+
+#library{display:flex;flex-direction:column;gap:8px}.library-head,.library-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.library-head h3{margin:0;flex:1}.library-row{border-top:1px solid var(--line);padding:8px 0}.library-name{flex:1;min-width:180px;overflow-wrap:anywhere}.library-row button{margin:0}button,input::file-selector-button{border:1px solid #19466f;border-radius:8px;padding:10px 14px;font:600 14px "Malgun Gothic",sans-serif;cursor:pointer}button.secondary,input::file-selector-button{background:#e4edf7;color:#244b73;border-color:#9cb4ce}button:hover:not(:disabled),input::file-selector-button:hover{filter:brightness(.92)}button:disabled{opacity:.42;cursor:not-allowed;filter:none}button.danger{background:#fff0ef;color:#a32e29;border-color:#dfaaaa}#status:empty{display:none}#stop,#preciseStop,#clearLib{background:#fff0ef;color:#a32e29;border-color:#dfaaaa}summary{display:list-item;width:fit-content;border:1px solid #9cb4ce;border-radius:7px;background:#e4edf7;padding:7px 12px!important}#progress{font-variant-numeric:tabular-nums}
+
+.excerpt-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.excerpt-actions button{margin:0}.excerpt-actions button[aria-pressed=true]{background:#163252;color:white}.excerpt-view{width:100%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-height:1.7;padding:12px;border:1px solid #dce5ef;border-radius:8px;background:#fff}.choice textarea{width:100%;min-height:150px}.choice [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <header class="app-header"><span class="tag">LOCAL AI · E5-large · Qwen3</span>
+    <h1 style="margin-top:12px">민원 답변 초안 작성기 v4.13</h1>
+    <p class="subtitle">근거 기반 행정업무 지원 시스템</p><p class="muted">오프라인 · 근거 기반 답변 작성</p></header>
+
+    <h2 class="step-title"><span class="step-number">01</span> 참고자료 등록</h2>
+    
+    <div id="library"></div><details class="field" hidden><summary>구조화 검색 데이터 점검</summary><input id="indexQuery" placeholder="검색어 또는 파일명"><button id="inspectIndex" class="secondary">구조화 데이터 확인</button><div id="indexView"></div></details><p id="libStatus" role="status" class="muted"></p>
+    <button id="indexExisting" class="secondary">등록자료 색인</button><button id="indexRefresh" class="secondary">색인 갱신</button><p id="embeddingStatus" role="status" class="small"></p>
+    <section class="field"><h3>업무 DB 이동 및 백업</h3><p class="muted">완료된 색인과 추출 원문을 압축 파일로 저장합니다. 승인된 자료만 반출입하세요. 다른 민원AI 탭은 닫고 사용하세요.</p><button id="dbExport" class="secondary">색인 DB 저장하기</button><input id="dbFile" type="file" accept=".gz,.json" hidden><button id="dbPick" class="secondary">DB 파일 선택</button><button id="dbImport" class="secondary">색인 DB 불러오기</button><p id="dbStatus" role="status" class="small"></p></section><section id="editIndexPanel" class="field" hidden></section><div class="field"><label><input type="checkbox" id="autoPick" checked> 유사도 높은 근거 자동선택 (담당자 확인 필요)</label><label><input type="checkbox" id="notifyEnabled"> 완료 알림</label><button id="notifyEnable" class="secondary">알림 활성화</button><span id="notifyStatus"></span></div><button id="clearLib" class="secondary">등록 자료 전체 삭제</button>
+    <h2 class="step-title"><span class="step-number">02</span> 민원 입력</h2>
+
+<details hidden><summary>민원 원문 입력 및 쟁점 정리</summary><textarea id="complaint" aria-label="민원 원문"></textarea><button id="splitIssues" class="secondary">문장 단위로 쟁점에 옮기기</button></details>
+<label for="issues">민원 요지 입력 (요지별 한 줄씩 입력)</label>
+<textarea id="issues" rows="4" placeholder="쟁점을 한 줄에 하나씩 입력하세요."></textarea>
+<div class="actions"><button id="search">관련 근거 검색</button><button id="preciseSearch" class="secondary">AI 정밀 검색 (실험)</button><button class="secondary" id="reset">입력·결과 초기화</button></div>
+<section class="field"><h3>AI 정밀 검색 진행 상태</h3><p id="preciseProgress" role="status"></p><pre id="preciseLive"></pre><button id="preciseStop" class="secondary" disabled>AI 정밀 검색 중단</button></section>
+<h2 class="step-title"><span class="step-number">03</span> 쟁점별 근거 검토</h2><p class="small">쟁점과 직접 관련된 핵심 근거만 선택해 주세요. 근거를 과도하게 선택하면 답변 정확도가 저하되고 생성 시간이 증가할 수 있습니다.</p><div id="choices" aria-live="polite"></div>
+<button id="confirm" disabled>선택한 근거 확정</button><button id="unlock" class="secondary" hidden>근거 다시 편집</button>
+<h2 class="step-title"><span class="step-number">04</span> 답변 초안 작성 <span id="draftCounts" class="small" aria-live="polite">(쟁점 0건 / 선택 0건)</span></h2>
+<div class="actions"><button id="loadBtn" hidden>AI 모델 불러오기</button><button hidden id="unload" class="secondary" disabled>모델 메모리 해제</button><button id="generate" disabled>답변 초안 작성하기</button><button id="stop" disabled class="secondary">AI 중단</button></div>
+<p hidden id="tokenPreview" role="status"></p><p hidden id="modelHint" class="small" role="status"></p><p hidden id="gpuInfo" class="small"></p><div id="status" role="status"></div>
+<section class="field"><h3>답변 양식 설정 (선택)</h3><p class="small">민원번호와 담당자 정보는 최종 초안에서 수정하세요. {{민원요지}}, {{쟁점별답변}} 표시는 각각 한 번 유지하면 자동 삽입됩니다.</p><label for="replyTemplate">국민신문고 답변 템플릿</label><textarea id="replyTemplate" rows="12"></textarea><button id="saveTemplate" class="secondary">기본 양식 저장</button><button id="restoreTemplate" class="secondary">저장 양식 불러오기</button><button id="resetTemplate" class="secondary">표준 양식 복원</button><span id="templateStatus" role="status"></span></section>
+<p id="progress" role="status"></p><div id="results"></div>
+<section id="draftPanel" hidden><h3>담당자 수정용 최종 초안</h3><p class="small">모든 생성 답변은 수정용 초안입니다. 위 검증 결과와 근거를 대조한 후 저장하세요.</p><textarea id="final" rows="12"></textarea>
+<input type="checkbox" id="approved" hidden>
+<button id="copy" disabled>TXT 저장</button></section>
+<details hidden><summary>실행 진단 로그</summary><button id="saveDiag" class="secondary">진단 로그 저장</button><pre id="diag"></pre></details>
+</section></main><script type="module" src="./officer_app.mjs?v=413"></script></body></html>

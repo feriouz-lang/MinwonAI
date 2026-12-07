@@ -1,0 +1,16 @@
+*.gguf
+*.onnx
+*.json.gz
+06_임베딩모델/
+03_참고자료/
+*.pdf
+*.exe
+*.spec
+build/
+dist/
+__pycache__/
+*.pyc
+verification/
+*진단.json
+.env
+.env.*

@@ -1,0 +1,12 @@
+// Conservative parser for explicitly labelled period rows. Never infer missing cells.
+const period=/(?<!\d)(\d{1,2})\s*분기\s*\(\s*(\d{1,2})\s*월\s*\)/gu;
+export function scheduleRows(text){
+ const matches=[...text.matchAll(period)];
+ if(matches.length<2||new Set(matches.map(m=>m[1])).size!==matches.length)return [];
+ return matches.map((m,i)=>{const body=text.slice(m.index+m[0].length,matches[i+1]?.index??text.length).trim();return {quarter:m[1],month:m[2],body,heading:body.split(/[⦁•∙●]/u)[0].replace(/\s+/gu,' ').trim()};});
+}
+export function structured(text){const rows=scheduleRows(text);if(!rows.length)return text;const first=[...text.matchAll(period)][0];return text.slice(0,first.index).trim()+'\n'+rows.map(r=>`${r.quarter}분기 (${r.month}월) | ${r.body.replace(/\s+/gu,' ').replace(/([⦁•∙●])/gu,'\n  $1')}`).join('\n\n');}
+export function scheduleQuestion(issue){return /시기|일정|계획|분기|언제/u.test(issue);}
+export function scheduleCompact(issue,text){const rows=scheduleRows(text);if(!scheduleQuestion(issue)||!rows.length||/대상|중점|세부|절차|방법|조건|예외/u.test(issue)||rows.some(r=>!r.heading||r.heading.length>120||!/[⦁•∙●]/u.test(r.body)||/다만|제외|예외|한정|조건|변경|연기|취소/u.test(r.body)))return text;const first=[...text.matchAll(period)][0];return text.slice(0,first.index).trim()+'\n'+rows.map(r=>`${r.quarter}분기 (${r.month}월): ${r.heading}`).join('\n');}
+const fold=s=>s.replace(/[^\p{L}\d]/gu,'');
+export function scheduleFindings(issue,source,answer){const rows=scheduleRows(source);if(!scheduleQuestion(issue)||!rows.length)return [];const errors=[];const marks=[...answer.matchAll(/(?<!\d)(\d{1,2})\s*월(?!\s*\d)/gu)];for(const [i,m] of marks.entries()){const row=rows.find(r=>r.month===m[1]);if(!row)continue;const clause=fold(answer.slice(m.index+m[0].length,marks[i+1]?.index??answer.length));const heading=fold(row.heading);const words=row.heading.match(/[가-힣]{2,}/gu)||[];const distinctive=words.filter(w=>!['훈련','대비','민방위','훈련기관'].includes(w));if(distinctive.length&&!distinctive.some(w=>clause.includes(w)))errors.push(`${row.month}월 일정과 주요 내용 연결 확인 필요`);for(const other of rows.filter(r=>r!==row)){const phrases=other.body.match(/[가-힣]{2,}\s+[가-힣]{2,}\s+[가-힣]{2,}/gu)||[];if(phrases.some(p=>fold(p).length>=7&&clause.includes(fold(p))&&!fold(row.body).includes(fold(p))))errors.push(`${row.month}월에 다른 기간의 내용이 연결되었는지 확인 필요`);}}if(rows.some(r=>!marks.some(m=>m[1]===r.month)))errors.push('기간별 일정 일부 누락 확인 필요');if(/계획\s*\(안\)/u.test(source)&&!/계획\s*\(안\)|예정|계획되어|계획입니다/u.test(answer))errors.push('계획(안)의 확정 여부 표현 확인 필요');return [...new Set(errors)];}
